@@ -200,7 +200,7 @@ Exit criteria:
 - Codex works end to end in both footer and dashboard flows
 - missing Codex auth does not break `/usage`
 
-### Milestone 3: Zen auth bootstrap and storage
+### Milestone 3: Zen auth bootstrap and storage ✅ Complete (2026-04-16)
 
 Goal:
 - implement the extension-owned auth path needed for Zen balance scraping

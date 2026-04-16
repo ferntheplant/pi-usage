@@ -1,18 +1,28 @@
 import type { ExtensionContext } from "@mariozechner/pi-coding-agent";
+import { getZenAuthRecord } from "../storage";
 import type { DashboardSection, ProviderAdapter, ProviderUsageResult } from "./types";
 
-function buildStubResult(): ProviderUsageResult {
+function buildStubResult(isConfigured: boolean): ProviderUsageResult {
+  const sections: DashboardSection[] = isConfigured
+    ? [
+        {
+          type: "info_line",
+          value: "Zen auth is configured. Milestone 4 will add live balance scraping.",
+        },
+      ]
+    : [
+        {
+          type: "info_line",
+          value: "Zen auth is not configured. Run /usage-zen-login.",
+        },
+      ];
+
   return {
     providerId: "zen",
     providerLabel: "OpenCode Zen",
     fetchedAt: Date.now(),
     footerText: null,
-    sections: [
-      {
-        type: "info_line",
-        value: "Zen provider scaffolding ready. Milestones 3-4 will add login + balance scraping.",
-      },
-    ],
+    sections,
   };
 }
 
@@ -25,11 +35,13 @@ export const zenProvider: ProviderAdapter = {
   },
 
   async isConfigured(_ctx: ExtensionContext): Promise<boolean> {
-    return false;
+    const record = await getZenAuthRecord();
+    return Boolean(record && Object.keys(record.cookies).length > 0);
   },
 
   async fetchUsage(_ctx: ExtensionContext): Promise<ProviderUsageResult> {
-    return buildStubResult();
+    const configured = await zenProvider.isConfigured(_ctx);
+    return buildStubResult(configured);
   },
 
   renderFooter(_result: ProviderUsageResult): string | null {

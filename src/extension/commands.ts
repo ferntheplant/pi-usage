@@ -1,5 +1,6 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@mariozechner/pi-coding-agent";
-import { notifyError, notifyInfo } from "./notifications";
+import { bootstrapZenAuthFromCurl } from "./auth/zen-auth";
+import { notifyError, notifyInfo, notifySuccess } from "./notifications";
 import { getConfiguredProviders, getProviderRegistry } from "./providers/registry";
 import type { ProviderAdapter, ProviderId } from "./providers/types";
 import { fetchProviderUsageWithCache, getActiveProviderId, markCommandRun } from "./runtime";
@@ -40,18 +41,48 @@ async function handleUsageCommand(_args: string, ctx: ExtensionCommandContext): 
   notifyInfo(ctx, lines.join("\n"));
 }
 
-async function handleZenLoginCommand(_args: string, ctx: ExtensionCommandContext): Promise<void> {
+async function requestZenCurlText(args: string, ctx: ExtensionCommandContext): Promise<string> {
+  const fromArgs = args.trim();
+  if (fromArgs.length > 0) {
+    return fromArgs;
+  }
+
+  const instructions = [
+    "Open Zen dashboard in your browser while logged in.",
+    "In DevTools Network, copy the dashboard document request as curl.",
+    "Paste the full curl command below.",
+  ].join("\n");
+
+  if (!ctx.hasUI) {
+    throw new Error(
+      `${instructions}\n\nNo UI input is available here, so pass the curl text as command args: /usage-zen-login <curl ...>`,
+    );
+  }
+
+  notifyInfo(ctx, instructions);
+  const pasted = await ctx.ui.editor("Paste Zen dashboard curl command");
+  if (!pasted || pasted.trim().length === 0) {
+    throw new Error("No curl command was provided.");
+  }
+
+  return pasted.trim();
+}
+
+async function handleZenLoginCommand(args: string, ctx: ExtensionCommandContext): Promise<void> {
   markCommandRun("usage-zen-login");
 
-  notifyInfo(
+  const curlText = await requestZenCurlText(args, ctx);
+  const { record } = await bootstrapZenAuthFromCurl(ctx, curlText);
+
+  notifySuccess(
     ctx,
-    "Zen login scaffolding is in place. Milestone 3 will add curl paste parsing, validation, and cookie storage.",
+    `Zen auth saved and validated for ${record.dashboardUrl} (${Object.keys(record.cookies).length} cookie(s)).`,
   );
 }
 
 export function registerCommands(pi: ExtensionAPI): void {
   pi.registerCommand("usage", {
-    description: "Show the usage dashboard (scaffold)",
+    description: "Show the usage dashboard",
     handler: async (args, ctx) => {
       try {
         await handleUsageCommand(args, ctx);
@@ -63,7 +94,7 @@ export function registerCommands(pi: ExtensionAPI): void {
   });
 
   pi.registerCommand("usage-zen-login", {
-    description: "Setup Zen dashboard login auth (scaffold)",
+    description: "Setup Zen dashboard login auth",
     handler: async (args, ctx) => {
       try {
         await handleZenLoginCommand(args, ctx);
