@@ -77,7 +77,10 @@ export function renderDashboardAsLines(model: DashboardViewModel): string[] {
     return ["No supported usage providers are configured yet."];
   }
 
+  const ready = model.providers.filter((provider) => provider.status === "ready").length;
+  const errored = model.providers.filter((provider) => provider.status === "error").length;
   const lines: string[] = [];
+  lines.push(`Usage dashboard (${ready}/${model.providers.length} healthy${errored > 0 ? `, ${errored} error` : ""})`);
   for (const provider of model.providers) {
     const activeTag = provider.isActive ? " [active]" : "";
     lines.push(`${provider.providerLabel}${activeTag}`);
@@ -92,6 +95,7 @@ export function renderDashboardAsLines(model: DashboardViewModel): string[] {
         resetByBaseLabel.set(baseLabel, section.value);
       }
     }
+
     for (const section of provider.sections) {
       switch (section.type) {
         case "percent_bar": {

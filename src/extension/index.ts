@@ -1,6 +1,5 @@
 import type { ExtensionAPI, ExtensionContext } from "@mariozechner/pi-coding-agent";
 import { registerCommands } from "./commands";
-import { notifyInfo } from "./notifications";
 import { detectActiveProvider } from "./providers/registry";
 import { fetchProviderUsageWithCache, markLifecycleEvent, resetRuntimeState, setActiveModelProvider, setActiveProviderId, startPolling, startSession, stopPolling } from "./runtime";
 import { clearUsageFooter, updateFooterFromUsage } from "./ui/footer";
@@ -58,6 +57,5 @@ export default function usageExtension(pi: ExtensionAPI): void {
     stopPolling();
     resetRuntimeState();
     clearUsageFooter(ctx);
-    notifyInfo(ctx, "Usage extension cleaned up on session shutdown.");
   });
 }

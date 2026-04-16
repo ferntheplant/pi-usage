@@ -1,43 +1,77 @@
-# pi-extension-starter
+# pi-usage
 
-A minimal GitHub template repo for Bun-managed, Node-compatible Pi extensions.
+A Pi extension that provides unified usage visibility for supported providers.
 
-## Use With `bun create`
+## v1 Scope
+
+Current providers:
+- OpenAI Codex
+- OpenCode Zen
+
+Commands:
+- `/usage` — show usage dashboard across configured providers
+- `/usage-zen-login` — bootstrap Zen dashboard auth by pasting a logged-in request copied as `curl`
+
+## Install
+
+1. Install dependencies:
 
 ```bash
-bun create <your-github-user>/pi-extension-starter my-extension
+bun install
 ```
 
-Bun will copy this repo into the destination directory, run `bun install`, and initialize a fresh Git repository.
+2. Typecheck:
 
-## Template Principles
+```bash
+bun run typecheck
+```
 
-- Use Bun for package management and local scripts
-- Keep extension runtime code Node-compatible
-- Start from the Pi extension docs, not memory
-- Keep the entrypoint thin
-- Prefer manual smoke tests over early unit tests
-- Add explicit cleanup and recovery paths when state exists
+3. Load/reload in Pi:
 
-## Reference Docs
+```text
+/reload
+```
 
-- Bun template docs: `https://bun.com/docs/runtime/templating/create#from-github`
-- Pi extension docs: `https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/extensions.md`
-- Starter guide: `docs/pi-extension-guide.md`
+## Zen Login Flow
 
-## Included Files
+Run:
 
-- `index.ts` - root re-export only
-- `src/extension/index.ts` - bootstrap and cleanup
-- `src/extension/commands.ts` - main/status/reset commands
-- `src/extension/runtime.ts` - in-memory state
-- `src/extension/notifications.ts` - user-facing messages
-- `docs/pi-extension-guide.md` - workflow and implementation guidance
+```text
+/usage-zen-login
+```
 
-## After Creating A Project
+Then:
+1. Open Zen dashboard while logged in.
+2. In browser DevTools → Network, copy the dashboard document request as `curl`.
+3. Paste the full command.
 
-1. Rename the package and commands.
-2. Run `bun run typecheck`.
-3. Load the extension in Pi with `/reload`.
-4. Verify the real Pi command flow manually.
-5. Add status/reset commands if the extension keeps local state.
+Behavior:
+- The extension parses cookies from the pasted command.
+- It validates auth with a real dashboard fetch before saving.
+- It stores only normalized auth material (URL + cookie key/values), not the raw curl command.
+- If validation fails, nothing is saved.
+
+## Manual Smoke Test Checklist
+
+### Codex
+1. Authenticate Codex in Pi.
+2. Select a Codex model.
+3. Confirm footer appears.
+4. Run `/usage` and confirm Codex appears with matching values.
+
+### Zen
+1. Run `/usage-zen-login` with malformed text and confirm actionable error.
+2. Run `/usage-zen-login` with a valid copied request.
+3. Confirm success only after live validation.
+4. Select a Zen model and confirm footer shows `Zen balance $...`.
+5. Run `/usage` and confirm Zen balance appears.
+
+### Provider switching
+1. Switch between Codex, Zen, and an unsupported model.
+2. Confirm footer updates for supported providers and clears for unsupported providers.
+
+## Known Limitations (v1)
+
+- Zen balance is scraped from dashboard HTML and depends on current markup.
+- Dashboard UI is currently text/notification based (not a custom rich overlay component yet).
+- Claude, Gemini, and Synthetic are intentionally deferred until post-v1 milestones.
