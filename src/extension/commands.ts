@@ -1,16 +1,43 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@mariozechner/pi-coding-agent";
 import { notifyError, notifyInfo } from "./notifications";
-import { getRuntimeSnapshot, markCommandRun } from "./runtime";
+import { getConfiguredProviders, getProviderRegistry } from "./providers/registry";
+import { type ProviderAdapter } from "./providers/types";
+import { fetchProviderUsageWithCache, getActiveProviderId, markCommandRun } from "./runtime";
+import {
+  buildDashboardViewModel,
+  createErrorCard,
+  createLoadingCard,
+  createReadyCard,
+  renderDashboardAsLines,
+} from "./ui/dashboard";
+
+async function fetchProviderCard(
+  provider: ProviderAdapter,
+  ctx: ExtensionCommandContext,
+  activeProviderId: string | null,
+) {
+  const isActive = provider.id === activeProviderId;
+  const loadingCard = createLoadingCard(provider.id, provider.label, isActive);
+
+  try {
+    const result = await fetchProviderUsageWithCache(provider, ctx, { forceRefresh: true });
+    return createReadyCard(result, isActive);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown provider fetch error";
+    return createErrorCard(loadingCard.providerId, loadingCard.providerLabel, isActive, message);
+  }
+}
 
 async function handleUsageCommand(_args: string, ctx: ExtensionCommandContext): Promise<void> {
   markCommandRun("usage");
 
-  const snapshot = getRuntimeSnapshot();
-  const activeProvider = snapshot.activeModelProvider ?? "none";
-  notifyInfo(
-    ctx,
-    `Usage dashboard scaffold is ready (milestone 0). Active model provider: ${activeProvider}.`,
-  );
+  const providers = await getConfiguredProviders(ctx);
+  const activeProviderId = getActiveProviderId();
+  const cards = await Promise.all(providers.map((provider) => fetchProviderCard(provider, ctx, activeProviderId)));
+
+  const dashboard = buildDashboardViewModel(cards);
+  const lines = renderDashboardAsLines(dashboard);
+  notifyInfo(ctx, lines.join("\n"));
 }
 
 async function handleZenLoginCommand(_args: string, ctx: ExtensionCommandContext): Promise<void> {
@@ -46,4 +73,9 @@ export function registerCommands(pi: ExtensionAPI): void {
       }
     },
   });
+
+  const registeredProviderCount = getProviderRegistry().length;
+  if (registeredProviderCount === 0) {
+    throw new Error("No providers were registered for /usage.");
+  }
 }

@@ -1,38 +1,59 @@
-import type { ExtensionAPI } from "@mariozechner/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@mariozechner/pi-coding-agent";
 import { registerCommands } from "./commands";
 import { notifyInfo } from "./notifications";
-import {
-  markLifecycleEvent,
-  resetRuntimeState,
-  setActiveModelProvider,
-  startSession,
-  stopPolling,
-} from "./runtime";
+import { detectActiveProvider } from "./providers/registry";
+import { fetchProviderUsageWithCache, markLifecycleEvent, resetRuntimeState, setActiveModelProvider, setActiveProviderId, startPolling, startSession, stopPolling } from "./runtime";
+import { clearUsageFooter, updateFooterFromUsage } from "./ui/footer";
 
-const FOOTER_STATUS_KEY = "pi-usage";
+async function refreshActiveProviderFooter(ctx: ExtensionContext, forceRefresh = false): Promise<void> {
+  const activeAdapter = detectActiveProvider(ctx.model?.provider);
+  setActiveProviderId(activeAdapter?.id ?? null);
+
+  if (!activeAdapter) {
+    clearUsageFooter(ctx);
+    return;
+  }
+
+  const configured = await activeAdapter.isConfigured(ctx);
+  if (!configured) {
+    clearUsageFooter(ctx);
+    return;
+  }
+
+  const result = await fetchProviderUsageWithCache(activeAdapter, ctx, { forceRefresh });
+  updateFooterFromUsage(ctx, activeAdapter, result);
+}
 
 export default function usageExtension(pi: ExtensionAPI): void {
   registerCommands(pi);
 
   pi.on("session_start", async (_event, ctx) => {
     startSession(ctx.model?.provider);
-    ctx.ui.setStatus(FOOTER_STATUS_KEY, undefined);
+
+    await refreshActiveProviderFooter(ctx, true);
+
+    startPolling(() => {
+      void refreshActiveProviderFooter(ctx, false);
+    });
   });
 
   pi.on("turn_start", async (_event, ctx) => {
     setActiveModelProvider(ctx.model?.provider);
     markLifecycleEvent("turn_start");
+    await refreshActiveProviderFooter(ctx, false);
   });
 
-  pi.on("model_select", async (event, _ctx) => {
+  pi.on("model_select", async (event, ctx) => {
     setActiveModelProvider(event.model.provider);
     markLifecycleEvent("model_select");
+    await refreshActiveProviderFooter(ctx, true);
   });
 
   pi.on("session_shutdown", async (_event, ctx) => {
+    markLifecycleEvent("session_shutdown");
     stopPolling();
     resetRuntimeState();
-    ctx.ui.setStatus(FOOTER_STATUS_KEY, undefined);
+    clearUsageFooter(ctx);
     notifyInfo(ctx, "Usage extension cleaned up on session shutdown.");
   });
 }
