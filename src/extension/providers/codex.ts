@@ -73,29 +73,28 @@ function toCodexSections(payload: CodexUsagePayload): DashboardSection[] {
   const sections: DashboardSection[] = [
     {
       type: "percent_bar",
-      label: "Session",
-      percent: sessionUsed,
-    },
-    {
-      type: "percent_bar",
       label: "Weekly",
       percent: weeklyUsed,
     },
+    {
+      type: "percent_bar",
+      label: "Session",
+      percent: sessionUsed,
+    },
   ];
-
-  if (typeof sessionResetSeconds === "number") {
-    sections.push({
-      type: "reset_timer",
-      label: "Session resets in",
-      value: formatDuration(sessionResetSeconds),
-    });
-  }
 
   if (typeof weeklyResetSeconds === "number") {
     sections.push({
       type: "reset_timer",
       label: "Weekly resets in",
       value: formatDuration(weeklyResetSeconds),
+    });
+  }
+  if (typeof sessionResetSeconds === "number") {
+    sections.push({
+      type: "reset_timer",
+      label: "Session resets in",
+      value: formatDuration(sessionResetSeconds),
     });
   }
 
@@ -165,7 +164,7 @@ export const codexProvider: ProviderAdapter = {
       providerLabel: "OpenAI Codex",
       fetchedAt: Date.now(),
       sections,
-      footerText: `Codex S ${renderTinyBar(sessionPercent)} ${sessionPercent}%${sessionResetCompact ? ` ${sessionResetCompact}` : ""} · W ${renderTinyBar(weeklyPercent)} ${weeklyPercent}%`,
+      footerText: `Codex W ${renderTinyBar(weeklyPercent)} ${weeklyPercent}% · S ${renderTinyBar(sessionPercent)} ${sessionPercent}%${sessionResetCompact ? ` ${sessionResetCompact}` : ""}`,
     };
   },
 

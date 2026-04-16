@@ -3,6 +3,7 @@ import { registerCommands } from "./commands";
 import { detectActiveProvider } from "./providers/registry";
 import { fetchProviderUsageWithCache, markLifecycleEvent, resetRuntimeState, setActiveModelProvider, setActiveProviderId, startPolling, startSession, stopPolling } from "./runtime";
 import { clearUsageFooter, updateFooterFromUsage } from "./ui/footer";
+import { installUsageCustomFooter, uninstallUsageCustomFooter } from "./ui/custom-footer";
 
 async function refreshActiveProviderFooter(ctx: ExtensionContext, forceRefresh = false): Promise<void> {
   const activeAdapter = detectActiveProvider(ctx.model?.provider);
@@ -32,6 +33,7 @@ export default function usageExtension(pi: ExtensionAPI): void {
 
   pi.on("session_start", async (_event, ctx) => {
     startSession(ctx.model?.provider);
+    installUsageCustomFooter(pi, ctx);
 
     await refreshActiveProviderFooter(ctx, true);
 
@@ -57,5 +59,6 @@ export default function usageExtension(pi: ExtensionAPI): void {
     stopPolling();
     resetRuntimeState();
     clearUsageFooter(ctx);
+    uninstallUsageCustomFooter(ctx);
   });
 }

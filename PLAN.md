@@ -272,7 +272,7 @@ Smoke tests:
 Exit criteria:
 - Zen works end to end with setup, persistence, fetch, parse, and recovery messaging
 
-### Milestone 5: `/usage` dashboard integration and release hardening
+### Milestone 5: `/usage` dashboard integration and release hardening ✅ Complete (2026-04-16)
 
 Goal:
 - make the two-provider dashboard the real user-facing surface and harden failure cases
@@ -286,6 +286,10 @@ Tasks:
 - ensure the dashboard shows only providers that are configured and fetchable
 - ensure values shown in `/usage` align with footer values for the active provider
 - finalize cleanup on `session_shutdown`
+- replace the default footer with a custom two-line footer that preserves core model/context stats while integrating quota status:
+  - line 1: cwd/branch on the left, provider/model/thinking level on the right
+  - line 2: context bar + context percent first, then dimmed token/cost stats, with quota usage bars right-aligned
+  - apply dimmed theme-aware styling to non-quota/non-context segments for visual balance
 - update `README.md` with:
   - install steps
   - command list
