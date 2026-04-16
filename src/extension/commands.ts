@@ -1,7 +1,7 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@mariozechner/pi-coding-agent";
 import { notifyError, notifyInfo } from "./notifications";
 import { getConfiguredProviders, getProviderRegistry } from "./providers/registry";
-import { type ProviderAdapter } from "./providers/types";
+import type { ProviderAdapter, ProviderId } from "./providers/types";
 import { fetchProviderUsageWithCache, getActiveProviderId, markCommandRun } from "./runtime";
 import {
   buildDashboardViewModel,
@@ -14,7 +14,7 @@ import {
 async function fetchProviderCard(
   provider: ProviderAdapter,
   ctx: ExtensionCommandContext,
-  activeProviderId: string | null,
+  activeProviderId: ProviderId | null,
 ) {
   const isActive = provider.id === activeProviderId;
   const loadingCard = createLoadingCard(provider.id, provider.label, isActive);

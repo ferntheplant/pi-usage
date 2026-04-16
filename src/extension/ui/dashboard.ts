@@ -63,28 +63,56 @@ export function buildDashboardViewModel(cards: DashboardProviderCard[]): Dashboa
   };
 }
 
+function baseLabelForResetTimer(label: string): string | null {
+  const suffix = " resets in";
+  if (!label.endsWith(suffix)) {
+    return null;
+  }
+
+  return label.slice(0, -suffix.length);
+}
+
 export function renderDashboardAsLines(model: DashboardViewModel): string[] {
   if (model.providers.length === 0) {
     return ["No supported usage providers are configured yet."];
   }
 
   const lines: string[] = [];
-
   for (const provider of model.providers) {
     const activeTag = provider.isActive ? " [active]" : "";
     lines.push(`${provider.providerLabel}${activeTag}`);
+    const resetByBaseLabel = new Map<string, string>();
+    for (const section of provider.sections) {
+      if (section.type !== "reset_timer") {
+        continue;
+      }
 
+      const baseLabel = baseLabelForResetTimer(section.label);
+      if (baseLabel) {
+        resetByBaseLabel.set(baseLabel, section.value);
+      }
+    }
     for (const section of provider.sections) {
       switch (section.type) {
-        case "percent_bar":
-          lines.push(`  - ${section.label}: ${section.percent.toFixed(1)}%${section.detail ? ` (${section.detail})` : ""}`);
+        case "percent_bar": {
+          const resetValue = resetByBaseLabel.get(section.label);
+          const resetSuffix = resetValue ? ` resets in: ${resetValue}` : "";
+          lines.push(
+            `  - ${section.label}: ${section.percent.toFixed(1)}%${section.detail ? ` (${section.detail})` : ""}${resetSuffix}`,
+          );
           break;
+        }
         case "amount_remaining":
           lines.push(`  - ${section.label}: ${section.value}${section.detail ? ` (${section.detail})` : ""}`);
           break;
-        case "reset_timer":
+        case "reset_timer": {
+          const baseLabel = baseLabelForResetTimer(section.label);
+          if (baseLabel && resetByBaseLabel.has(baseLabel)) {
+            break;
+          }
           lines.push(`  - ${section.label}: ${section.value}`);
           break;
+        }
         case "info_line":
           lines.push(`  - ${section.label ? `${section.label}: ` : ""}${section.value}`);
           break;
@@ -94,6 +122,5 @@ export function renderDashboardAsLines(model: DashboardViewModel): string[] {
       }
     }
   }
-
   return lines;
 }

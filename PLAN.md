@@ -163,7 +163,7 @@ Exit criteria:
 - provider-independent runtime and UI plumbing exist
 - event lifecycle and cleanup are explicit
 
-### Milestone 2: Codex provider
+### Milestone 2: Codex provider ✅ Complete (2026-04-16)
 
 Goal:
 - implement the OAuth-backed quota pattern cleanly for one supported provider

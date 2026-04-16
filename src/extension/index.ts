@@ -20,8 +20,12 @@ async function refreshActiveProviderFooter(ctx: ExtensionContext, forceRefresh =
     return;
   }
 
-  const result = await fetchProviderUsageWithCache(activeAdapter, ctx, { forceRefresh });
-  updateFooterFromUsage(ctx, activeAdapter, result);
+  try {
+    const result = await fetchProviderUsageWithCache(activeAdapter, ctx, { forceRefresh });
+    updateFooterFromUsage(ctx, activeAdapter, result);
+  } catch {
+    clearUsageFooter(ctx);
+}
 }
 
 export default function usageExtension(pi: ExtensionAPI): void {
