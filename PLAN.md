@@ -236,7 +236,7 @@ Exit criteria:
 - Zen login flow is reliable enough for repeated setup and recovery
 - extension-owned storage is separate from Pi auth
 
-### Milestone 4: Zen provider
+### Milestone 4: Zen provider ✅ Complete (2026-04-16)
 
 Goal:
 - implement the HTML-scrape balance pattern and integrate it into footer/dashboard flows

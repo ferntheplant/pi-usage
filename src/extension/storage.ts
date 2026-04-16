@@ -16,6 +16,15 @@ export const EXTENSION_STORAGE_FILE = path.join(
   homedir(),
   ".pi",
   "agent",
+  "state",
+  "pi-usage",
+  "storage.json",
+);
+
+const LEGACY_EXTENSION_STORAGE_FILE = path.join(
+  homedir(),
+  ".pi",
+  "agent",
   "extensions",
   "pi-usage",
   "storage.json",
@@ -86,7 +95,21 @@ export async function writeExtensionStorage(data: ExtensionStorageData, storageF
 
 export async function getZenAuthRecord(storageFile = EXTENSION_STORAGE_FILE): Promise<ZenAuthRecord | null> {
   const storage = await readExtensionStorage(storageFile);
-  return storage.zenAuth ?? null;
+  if (storage.zenAuth) {
+    return storage.zenAuth;
+  }
+
+  if (storageFile !== EXTENSION_STORAGE_FILE) {
+    return null;
+  }
+
+  const legacy = await readExtensionStorage(LEGACY_EXTENSION_STORAGE_FILE);
+  if (!legacy.zenAuth) {
+    return null;
+  }
+
+  await setZenAuthRecord(legacy.zenAuth, EXTENSION_STORAGE_FILE);
+  return legacy.zenAuth;
 }
 
 export async function setZenAuthRecord(record: ZenAuthRecord, storageFile = EXTENSION_STORAGE_FILE): Promise<void> {
@@ -105,4 +128,13 @@ export async function clearZenAuthRecord(storageFile = EXTENSION_STORAGE_FILE): 
   const next: ExtensionStorageData = { ...storage };
   delete next.zenAuth;
   await writeExtensionStorage(next, storageFile);
+
+  if (storageFile === EXTENSION_STORAGE_FILE) {
+    const legacy = await readExtensionStorage(LEGACY_EXTENSION_STORAGE_FILE);
+    if (legacy.zenAuth) {
+      const legacyNext: ExtensionStorageData = { ...legacy };
+      delete legacyNext.zenAuth;
+      await writeExtensionStorage(legacyNext, LEGACY_EXTENSION_STORAGE_FILE);
+    }
+  }
 }
