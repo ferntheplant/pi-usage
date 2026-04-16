@@ -1,13 +1,17 @@
-import type { ExtensionCommandContext } from "@mariozechner/pi-coding-agent";
+import type { ExtensionContext } from "@mariozechner/pi-coding-agent";
 
-export function notifyInfo(ctx: ExtensionCommandContext, message: string): void {
-  ctx.ui.toast({ title: "Info", message });
+function prefix(message: string): string {
+  return `[usage] ${message}`;
 }
 
-export function notifySuccess(ctx: ExtensionCommandContext, message: string): void {
-  ctx.ui.toast({ title: "Success", message });
+export function notifyInfo(ctx: ExtensionContext, message: string): void {
+  ctx.ui.notify(prefix(message), "info");
 }
 
-export function notifyError(ctx: ExtensionCommandContext, message: string): void {
-  ctx.ui.toast({ title: "Error", message, variant: "error" });
+export function notifySuccess(ctx: ExtensionContext, message: string): void {
+  ctx.ui.notify(prefix(message), "info");
+}
+
+export function notifyError(ctx: ExtensionContext, message: string): void {
+  ctx.ui.notify(prefix(message), "error");
 }

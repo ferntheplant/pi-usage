@@ -1,37 +1,49 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@mariozechner/pi-coding-agent";
-import { notifyError, notifyInfo, notifySuccess } from "./notifications";
-import { getRuntimeStatus, incrementRunCount, resetRuntimeState } from "./runtime";
+import { notifyError, notifyInfo } from "./notifications";
+import { getRuntimeSnapshot, markCommandRun } from "./runtime";
 
-async function handleMainCommand(_args: string, ctx: ExtensionCommandContext): Promise<void> {
-  incrementRunCount();
-  notifySuccess(ctx, "Starter command executed. Replace this with your real workflow.");
+async function handleUsageCommand(_args: string, ctx: ExtensionCommandContext): Promise<void> {
+  markCommandRun("usage");
+
+  const snapshot = getRuntimeSnapshot();
+  const activeProvider = snapshot.activeModelProvider ?? "none";
+  notifyInfo(
+    ctx,
+    `Usage dashboard scaffold is ready (milestone 0). Active model provider: ${activeProvider}.`,
+  );
 }
 
-async function handleStatusCommand(_args: string, ctx: ExtensionCommandContext): Promise<void> {
-  const status = getRuntimeStatus();
-  notifyInfo(ctx, `runs: ${status.runCount}; startedAt: ${status.startedAt}`);
-}
+async function handleZenLoginCommand(_args: string, ctx: ExtensionCommandContext): Promise<void> {
+  markCommandRun("usage-zen-login");
 
-async function handleResetCommand(_args: string, ctx: ExtensionCommandContext): Promise<void> {
-  resetRuntimeState();
-  notifyInfo(ctx, "Starter runtime state reset.");
+  notifyInfo(
+    ctx,
+    "Zen login scaffolding is in place. Milestone 3 will add curl paste parsing, validation, and cookie storage.",
+  );
 }
 
 export function registerCommands(pi: ExtensionAPI): void {
-  pi.command("starter", "Run the starter Pi extension command", async (args, ctx) => {
-    try {
-      await handleMainCommand(args, ctx);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error";
-      notifyError(ctx, `starter failed: ${message}`);
-    }
+  pi.registerCommand("usage", {
+    description: "Show the usage dashboard (scaffold)",
+    handler: async (args, ctx) => {
+      try {
+        await handleUsageCommand(args, ctx);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error";
+        notifyError(ctx, `usage failed: ${message}`);
+      }
+    },
   });
 
-  pi.command("starter-status", "Show starter runtime state", async (args, ctx) => {
-    await handleStatusCommand(args, ctx);
-  });
-
-  pi.command("starter-reset", "Reset starter runtime state", async (args, ctx) => {
-    await handleResetCommand(args, ctx);
+  pi.registerCommand("usage-zen-login", {
+    description: "Setup Zen dashboard login auth (scaffold)",
+    handler: async (args, ctx) => {
+      try {
+        await handleZenLoginCommand(args, ctx);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error";
+        notifyError(ctx, `usage-zen-login failed: ${message}`);
+      }
+    },
   });
 }
