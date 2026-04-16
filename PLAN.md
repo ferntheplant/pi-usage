@@ -106,7 +106,7 @@ Persist extension-owned Zen auth separately. Store only the minimum cookie field
 
 ## Milestones
 
-### Milestone 0: Repo and runtime scaffold
+### Milestone 0: Repo and runtime scaffold ✅ Complete (2026-04-16)
 
 Goal:
 - replace starter naming and starter command flow with `usage`-specific bootstrap
@@ -127,7 +127,7 @@ Exit criteria:
 - no starter command names remain
 - the extension can load without runtime errors in Pi
 
-### Milestone 1: Core provider framework
+### Milestone 1: Core provider framework ✅ Complete (2026-04-16)
 
 Goal:
 - establish the adapter system and runtime state before implementing provider details
